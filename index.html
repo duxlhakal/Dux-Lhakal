@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#059669">
+  <title>Meal Prep Macro Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Clean Inter-like system font stack with zero external dependencies */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for sleek mobile feel */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    .tab-content { display: none; animation: fadeIn 0.18s ease-out; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Prevent iOS/Android zoom on input focus */
+    input, select, textarea { font-size: 16px !important; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center">
+
+  <!-- App Shell (Mobile-First, max 480px centered on desktop) -->
+  <div class="w-full max-w-[480px] min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-24">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-emerald-600 text-white px-4 py-3.5 shadow-md flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight leading-tight flex items-center gap-2">
+          <span>🥗</span> Macro Tracker
+        </h1>
+        <p id="header-subtitle" class="text-xs text-emerald-100 font-medium">Log Meal • Daily_Log</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="sync-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-700/80 text-emerald-100 border border-emerald-500/40">
+          Offline Ready
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 p-4 space-y-4 overflow-y-auto">
+
+      <!-- =================================================================
+           TAB 1: LOG MEAL (Daily_Log)
+           ================================================================= -->
+      <section id="tab-log" class="tab-content active space-y-4">
+        <!-- Quick Daily Strip -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Progress</span>
+            <span id="quick-kcal-text" class="text-xs font-bold text-emerald-700">0 / 2400 kcal</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="quick-kcal-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1.5 font-medium">
+            <span id="quick-p-text">P: 0 / 180g</span>
+            <span id="quick-f-text">F: 0g</span>
+            <span id="quick-c-text">C: 0g</span>
+          </div>
+        </div>
+
+        <!-- Log Form Card -->
+        <form id="log-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3.5">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Entry
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input type="date" id="log-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Meal</label>
+              <select id="log-meal" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch" selected>Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Active Batch or Ingredient</label>
+            <select id="log-item" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (g / ml)</label>
+            <input type="number" id="log-amount" min="1" step="1" placeholder="e.g. 250" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold">
+          </div>
+
+          <!-- Live Macro Preview Card -->
+          <div id="log-preview" class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-emerald-800 uppercase tracking-wide mb-1.5">Live Macro Preview</p>
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="bg-white rounded-lg py-1.5 px-1 shadow-xs border border-emerald-100">
+                <div id="prev-kcal" class="text-sm font-bold text-slate-900">0</div>
+                <div class="text-[10px] font-medium text-slate-500">kcal</div>
+              </div>
+              <div class="bg-white rounded-lg py-1.5 px-1 shadow-xs border border-emerald-100">
+                <div id="prev-p" class="text-sm font-bold text-emerald-700">0g</div>
+                <div class="text-[10px] font-medium text-slate-500">Protein</div>
+              </div>
+              <div class="bg-white rounded-lg py-1.5 px-1 shadow-xs border border-emerald-100">
+                <div id="prev-f" class="text-sm font-bold text-amber-600">0g</div>
+                <div class="text-[10px] font-medium text-slate-500">Fat</div>
+              </div>
+              <div class="bg-white rounded-lg py-1.5 px-1 shadow-xs border border-emerald-100">
+                <div id="prev-c" class="text-sm font-bold text-blue-600">0g</div>
+                <div class="text-[10px] font-medium text-slate-500">Carbs</div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Add to Daily Log
+          </button>
+        </form>
+
+        <!-- Today's Logged Meals List -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold text-slate-800">Logged on <span id="log-list-date">2026-12-26</span></h3>
+            <span id="log-count-badge" class="text-xs font-semibold text-slate-500">0 items</span>
+          </div>
+          <div id="daily-log-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 2: NEW BATCH (Batches)
+           ================================================================= -->
+      <section id="tab-batches" class="tab-content space-y-4">
+        <form id="batch-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Create Bulk Batch</h2>
+            <span id="batch-id-preview" class="text-[11px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">B-20261226-1</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Batch Name</label>
+            <input type="text" id="batch-name" required placeholder="e.g. Chicken Rice Bowl" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Date Cooked</label>
+              <input type="date" id="batch-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Cooked Weight (g)</label>
+              <input type="number" id="batch-cooked-weight" min="1" step="1" required placeholder="e.g. 1500" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold">
+            </div>
+          </div>
+
+          <!-- Mode Toggle: Quick Builder vs Manual -->
+          <div class="flex bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="mode-manual-btn" class="flex-1 text-xs font-bold py-2 rounded-lg bg-white text-emerald-700 shadow-sm transition">Manual Totals</button>
+            <button type="button" id="mode-builder-btn" class="flex-1 text-xs font-bold py-2 rounded-lg text-slate-600 transition">Quick Builder</button>
+          </div>
+
+          <!-- Quick Builder Panel -->
+          <div id="batch-builder-panel" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500">Pick ingredients & raw weights to auto-sum:</p>
+            <div class="flex gap-2">
+              <select id="builder-ing-select" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-2 bg-white text-sm">
+                <!-- Populated by JS -->
+              </select>
+              <input type="number" id="builder-ing-weight" placeholder="g" min="1" class="w-20 rounded-lg border border-slate-300 px-2.5 py-2 bg-white text-sm">
+              <button type="button" id="builder-add-btn" class="bg-emerald-600 text-white px-3 rounded-lg font-bold text-sm hover:bg-emerald-700">+</button>
+            </div>
+            <div id="builder-items-list" class="space-y-1.5 max-h-36 overflow-y-auto">
+              <!-- Added builder items -->
+            </div>
+          </div>
+
+          <!-- Total Raw Macros -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total kcal</label>
+              <input type="number" id="batch-kcal" min="0" step="0.1" required placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Protein (g)</label>
+              <input type="number" id="batch-p" min="0" step="0.1" required placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Fat (g)</label>
+              <input type="number" id="batch-f" min="0" step="0.1" required placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Carbs (g)</label>
+              <input type="number" id="batch-c" min="0" step="0.1" required placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-600/20 transition">
+            Save Bulk Batch
+          </button>
+        </form>
+
+        <!-- Active Batches List -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-800 px-1">Active Batches</h3>
+          <div id="batches-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 3: INGREDIENTS (Ingredients)
+           ================================================================= -->
+      <section id="tab-ingredients" class="tab-content space-y-4">
+        <form id="ingredient-form" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 id="ing-form-title" class="text-sm font-bold text-slate-800">Add Staple Ingredient</h2>
+            <button type="button" id="ing-cancel-edit" class="hidden text-xs font-semibold text-rose-600">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="ing-edit-index" value="-1">
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ingredient Name</label>
+              <input type="text" id="ing-name" required placeholder="e.g. Jasmine Rice (raw)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Unit</label>
+              <select id="ing-unit" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider pt-1">Nutrition per 100 g/ml</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">kcal / 100</label>
+              <input type="number" id="ing-kcal" min="0" step="0.1" required placeholder="120" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Protein (g) / 100</label>
+              <input type="number" id="ing-p" min="0" step="0.1" required placeholder="22.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fat (g) / 100</label>
+              <input type="number" id="ing-f" min="0" step="0.1" required placeholder="2.6" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Carbs (g) / 100</label>
+              <input type="number" id="ing-c" min="0" step="0.1" required placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <button type="submit" id="ing-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-600/20 transition">
+            Save Ingredient
+          </button>
+        </form>
+
+        <!-- Search & List -->
+        <div class="space-y-2.5">
+          <input type="search" id="ing-search" placeholder="Search ingredients..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+          <div id="ingredients-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 4: SUMMARY & SYNC (Daily_Summary + Google Sheets)
+           ================================================================= -->
+      <section id="tab-summary" class="tab-content space-y-4">
+        <!-- Daily Summary Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Daily Summary</h2>
+            <input type="date" id="summary-date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- Calories Progress -->
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">Calories</span>
+              <span id="sum-kcal-label" class="text-emerald-700">0 / 2400 kcal</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+              <div id="sum-kcal-bar" class="bg-emerald-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="sum-kcal-rem" class="text-[11px] text-slate-500 mt-1 text-right">2400 kcal remaining</p>
+          </div>
+
+          <!-- Protein Progress -->
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">Protein</span>
+              <span id="sum-p-label" class="text-emerald-700">0 / 180 g</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+              <div id="sum-p-bar" class="bg-teal-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="sum-p-rem" class="text-[11px] text-slate-500 mt-1 text-right">180g remaining</p>
+          </div>
+
+          <!-- Fat & Carbs Cards -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="bg-amber-50 border border-amber-200/70 rounded-xl p-3 text-center">
+              <div id="sum-f-val" class="text-lg font-bold text-amber-700">0g</div>
+              <div class="text-[11px] font-semibold text-amber-600/80 uppercase">Fat Total</div>
+            </div>
+            <div class="bg-blue-50 border border-blue-200/70 rounded-xl p-3 text-center">
+              <div id="sum-c-val" class="text-lg font-bold text-blue-700">0g</div>
+              <div class="text-[11px] font-semibold text-blue-600/80 uppercase">Carbs Total</div>
+            </div>
+          </div>
+
+          <!-- Editable Targets -->
+          <div class="border-t border-slate-100 pt-3">
+            <p class="text-xs font-semibold text-slate-500 mb-2">Daily Targets (for selected date)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-medium text-slate-600">kcal:</label>
+                <input type="number" id="target-kcal" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold">
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-medium text-slate-600">P(g):</label>
+                <input type="number" id="target-p" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold">
+              </div>
+            </div>
+            <button type="button" id="save-targets-btn" class="mt-2.5 w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl transition">
+              Update Daily Targets
+            </button>
+          </div>
+        </div>
+
+        <!-- One-Tap TSV Export -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">One-Tap TSV Export (Google Sheets)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Copies tab-separated rows formatted to paste directly into your Sheet tabs.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" id="export-log-tsv" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs py-2.5 px-3 rounded-xl flex justify-between items-center transition">
+              <span>Copy <strong>Daily_Log</strong> (Cols A–D)</span>
+              <span class="text-emerald-600">Copy TSV</span>
+            </button>
+            <button type="button" id="export-batches-tsv" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs py-2.5 px-3 rounded-xl flex justify-between items-center transition">
+              <span>Copy <strong>Batches</strong> (Cols A–H)</span>
+              <span class="text-emerald-600">Copy TSV</span>
+            </button>
+            <button type="button" id="export-ing-tsv" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs py-2.5 px-3 rounded-xl flex justify-between items-center transition">
+              <span>Copy <strong>Ingredients</strong> (Cols A–F)</span>
+              <span class="text-emerald-600">Copy TSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Google Sheets Sync (Apps Script) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Live Google Sheets Sync</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Paste a Google Apps Script Web App URL to auto-POST new rows directly to your Sheet.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Apps Script Web App URL</label>
+            <input type="url" id="apps-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="save-script-url" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl transition">Save URL</button>
+            <button type="button" id="clear-script-url" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-4 rounded-xl transition">Clear</button>
+          </div>
+
+          <!-- Collapsible Apps Script Code -->
+          <details class="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <summary class="px-3 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex justify-between items-center">
+              <span>Show Apps Script Code (Copy into Sheet)</span>
+              <span class="text-emerald-600 text-[11px]">Expand</span>
+            </summary>
+            <div class="p-3 pt-0 space-y-2">
+              <p class="text-[11px] text-slate-500">In your Sheet, go to <b>Extensions → Apps Script</b>, paste this code, and deploy as a <b>Web App</b> (Execute as: Me, Access: Anyone).</p>
+              <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 text-[10px] p-2.5 rounded-lg overflow-x-auto leading-relaxed">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(data.sheet);
+  if (sheet && data.row) {
+    sheet.appendRow(data.row);
+    return ContentService.createTextOutput("OK");
+  }
+  return ContentService.createTextOutput("ERR");
+}</pre>
+              <button type="button" id="copy-script-code" class="w-full bg-slate-800 text-white text-xs font-semibold py-2 rounded-lg">Copy Script Code</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-2.5">
+          <h2 class="text-sm font-bold text-slate-800">Local Backup & Restore</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="backup-json-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2.5 rounded-xl transition">Download JSON</button>
+            <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2.5 rounded-xl transition text-center cursor-pointer">
+              Restore JSON
+              <input type="file" id="restore-json-input" accept="application/json" class="hidden">
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-200 z-50 whitespace-nowrap">
+      Saved!
+    </div>
+
+    <!-- Bottom Navigation Bar (4 Tabs) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 flex justify-around items-center px-2 pt-2 pb-2 safe-bottom z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+      <button type="button" data-tab="tab-log" data-title="Log Meal • Daily_Log" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-emerald-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span class="text-[10px] font-bold">Log Meal</span>
+      </button>
+      <button type="button" data-tab="tab-batches" data-title="New Batch • Batches" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        <span class="text-[10px] font-bold">Batches</span>
+      </button>
+      <button type="button" data-tab="tab-ingredients" data-title="Ingredients • Reference" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        <span class="text-[10px] font-bold">Ingredients</span>
+      </button>
+      <button type="button" data-tab="tab-summary" data-title="Summary & Sync • Daily_Summary" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-bold">Summary</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & STORAGE INITIALIZATION
+    // =========================================================================
+    const STORAGE_KEY = 'macro_tracker_pwa_v1';
+    const TODAY = '2026-12-26';
+
+    const DEFAULT_STATE = {
+      ingredients: [
+        { name: 'Chicken Breast (raw)', unit: 'g', kcal: 120, p: 22.5, f: 2.6, c: 0 }
+      ],
+      batches: [],
+      dailyLog: [],
+      targets: {
+        [TODAY]: { kcal: 2400, p: 180 }
+      },
+      scriptUrl: ''
+    };
+
+    let state = loadState();
+    let builderItems = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ingredients: parsed.ingredients || structuredClone(DEFAULT_STATE.ingredients),
+          batches: parsed.batches || [],
+          dailyLog: parsed.dailyLog || [],
+          targets: parsed.targets || structuredClone(DEFAULT_STATE.targets),
+          scriptUrl: parsed.scriptUrl || ''
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage full or unavailable');
+      }
+    }
+
+    // Helper: Get today's date string or fallback
+    function getTodayDate() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // Helper: Get target for a date
+    function getTargetsFor(dateStr) {
+      if (state.targets[dateStr]) return state.targets[dateStr];
+      // Default to today's target or 2400/180
+      return { kcal: 2400, p: 180 };
+    }
+
+    // Helper: Toast Notification (never uses alert)
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // Helper: Copy text reliably inside mobile/iframe environments
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard!');
+      } catch (e) {
+        showToast('Copy failed — please select manually');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Helper: Optional background POST to Google Apps Script
+    async function syncToSheet(sheetName, rowArray) {
+      if (!state.scriptUrl) return;
+      const badge = document.getElementById('sync-badge');
+      badge.textContent = 'Syncing...';
+      try {
+        await fetch(state.scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors', // Required for Apps Script Web Apps
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sheet: sheetName, row: rowArray })
+        });
+        badge.textContent = 'Synced ✓';
+        setTimeout(() => updateSyncBadge(), 2500);
+      } catch (err) {
+        badge.textContent = 'Sync Error';
+        showToast('Sheet sync failed (saved locally)');
+      }
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('sync-badge');
+      badge.textContent = state.scriptUrl ? 'Sheet Linked' : 'Offline Ready';
+    }
+
+    // =========================================================================
+    // 2. NAVIGATION
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.tab;
+        document.querySelectorAll('.tab-content').forEach(s => s.classList.remove('active'));
+        document.getElementById(targetId).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('text-emerald-600');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-emerald-600');
+        document.getElementById('header-subtitle').textContent = btn.dataset.title;
+
+        renderAll();
+      });
+    });
+
+    // =========================================================================
+    // 3. CALCULATIONS
+    // =========================================================================
+    function getBatchLoggedGrams(batchId) {
+      return state.dailyLog
+        .filter(e => e.item === batchId)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    }
+
+    function getBatchRemainingGrams(batch) {
+      return Math.max(0, Number(batch.cookedWeight) - getBatchLoggedGrams(batch.id));
+    }
+
+    function computeEntryMacros(itemKey, amountG) {
+      const amt = Number(amountG) || 0;
+      if (!itemKey || amt <= 0) return { kcal: 0, p: 0, f: 0, c: 0 };
+
+      // Check Batches first (matches Sheet logic)
+      const batch = state.batches.find(b => b.id === itemKey);
+      if (batch && Number(batch.cookedWeight) > 0) {
+        const w = Number(batch.cookedWeight);
+        return {
+          kcal: (amt * batch.kcal) / w,
+          p: (amt * batch.p) / w,
+          f: (amt * batch.f) / w,
+          c: (amt * batch.c) / w
+        };
+      }
+
+      // Fallback to Ingredients (per 100g/ml)
+      const ing = state.ingredients.find(i => i.name === itemKey);
+      if (ing) {
+        return {
+          kcal: (amt / 100) * ing.kcal,
+          p: (amt / 100) * ing.p,
+          f: (amt / 100) * ing.f,
+          c: (amt / 100) * ing.c
+        };
+      }
+      return { kcal: 0, p: 0, f: 0, c: 0 };
+    }
+
+    function generateBatchId(dateStr) {
+      const clean = (dateStr || TODAY).replaceAll('-', '');
+      const countToday = state.batches.filter(b => b.id.startsWith(`B-${clean}-`)).length;
+      return `B-${clean}-${countToday + 1}`;
+    }
+
+    function fmt(n, decimals = 1) {
+      return Number(n || 0).toFixed(decimals).replace(/\.0$/, '');
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderLogItemDropdown();
+      renderLivePreview();
+      renderDailyLogList();
+      renderBatchIdPreview();
+      renderBatchesList();
+      renderBuilderSelect();
+      renderIngredientsList();
+      renderSummary();
+      updateSyncBadge();
+    }
+
+    function renderLogItemDropdown() {
+      const select = document.getElementById('log-item');
+      const currentVal = select.value;
+      let html = '';
+
+      if (state.batches.length > 0) {
+        html += '<optgroup label="Active Batches (Bulk Prep)">';
+        state.batches.forEach(b => {
+          const rem = getBatchRemainingGrams(b);
+          html += `<option value="${b.id}">${b.name} — ${fmt(rem, 0)}g left (${b.id})</option>`;
+        });
+        html += '</optgroup>';
+      }
+
+      html += '<optgroup label="Staple Ingredients (per 100g)">';
+      state.ingredients.forEach(i => {
+        html += `<option value="${i.name}">${i.name} (${i.kcal} kcal/100${i.unit})</option>`;
+      });
+      html += '</optgroup>';
+
+      select.innerHTML = html;
+      if (currentVal && [...select.options].some(o => o.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderLivePreview() {
+      const item = document.getElementById('log-item').value;
+      const amt = document.getElementById('log-amount').value;
+      const m = computeEntryMacros(item, amt);
+      document.getElementById('prev-kcal').textContent = Math.round(m.kcal);
+      document.getElementById('prev-p').textContent = `${fmt(m.p)}g`;
+      document.getElementById('prev-f').textContent = `${fmt(m.f)}g`;
+      document.getElementById('prev-c').textContent = `${fmt(m.c)}g`;
+    }
+
+    function renderDailyLogList() {
+      const dateStr = document.getElementById('log-date').value || TODAY;
+      document.getElementById('log-list-date').textContent = dateStr;
+
+      const entries = state.dailyLog
+        .map((e, idx) => ({ ...e, _idx: idx }))
+        .filter(e => e.date === dateStr);
+
+      document.getElementById('log-count-badge').textContent = `${entries.length} item${entries.length === 1 ? '' : 's'}`;
+
+      // Calculate quick strip totals
+      let totKcal = 0, totP = 0, totF = 0, totC = 0;
+      entries.forEach(e => {
+        const m = computeEntryMacros(e.item, e.amount);
+        totKcal += m.kcal; totP += m.p; totF += m.f; totC += m.c;
+      });
+      const target = getTargetsFor(dateStr);
+      const pct = target.kcal > 0 ? Math.min(100, (totKcal / target.kcal) * 100) : 0;
+      document.getElementById('quick-kcal-text').textContent = `${Math.round(totKcal)} / ${target.kcal} kcal`;
+      document.getElementById('quick-kcal-bar').style.width = `${pct}%`;
+      document.getElementById('quick-p-text').textContent = `P: ${fmt(totP)} / ${target.p}g`;
+      document.getElementById('quick-f-text').textContent = `F: ${fmt(totF)}g`;
+      document.getElementById('quick-c-text').textContent = `C: ${fmt(totC)}g`;
+
+      const container = document.getElementById('daily-log-list');
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 bg-white rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">No meals logged for this date yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries.reverse().map(e => {
+        const m = computeEntryMacros(e.item, e.amount);
+        const batch = state.batches.find(b => b.id === e.item);
+        const label = batch ? `${batch.name} (${batch.id})` : e.item;
+        return `
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200/70 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${e.meal}</span>
+                <span class="text-xs font-bold text-slate-800 truncate">${label}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">
+                <b class="text-slate-700">${e.amount}g</b> • ${Math.round(m.kcal)} kcal • P ${fmt(m.p)}g • F ${fmt(m.f)}g • C ${fmt(m.c)}g
+              </div>
+            </div>
+            <button type="button" onclick="deleteLogEntry(${e._idx})" class="text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition" aria-label="Delete">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBatchIdPreview() {
+      const dateStr = document.getElementById('batch-date').value || TODAY;
+      document.getElementById('batch-id-preview').textContent = generateBatchId(dateStr);
+    }
+
+    function renderBuilderSelect() {
+      const select = document.getElementById('builder-ing-select');
+      select.innerHTML = state.ingredients.map(i => `<option value="${i.name}">${i.name}</option>`).join('');
+    }
+
+    function renderBuilderItems() {
+      const container = document.getElementById('builder-items-list');
+      if (builderItems.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-400 italic">No ingredients added yet.</p>`;
+        return;
+      }
+      container.innerHTML = builderItems.map((bi, idx) => `
+        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+          <span class="truncate font-medium text-slate-700">${bi.name} (${bi.weight}g)</span>
+          <button type="button" onclick="removeBuilderItem(${idx})" class="text-rose-500 font-bold ml-2">×</button>
+        </div>
+      `).join('');
+
+      // Auto-sum into inputs
+      let k = 0, p = 0, f = 0, c = 0;
+      builderItems.forEach(bi => {
+        const m = computeEntryMacros(bi.name, bi.weight);
+        k += m.kcal; p += m.p; f += m.f; c += m.c;
+      });
+      document.getElementById('batch-kcal').value = fmt(k);
+      document.getElementById('batch-p').value = fmt(p);
+      document.getElementById('batch-f').value = fmt(f);
+      document.getElementById('batch-c').value = fmt(c);
+    }
+
+    function renderBatchesList() {
+      const container = document.getElementById('batches-list');
+      if (state.batches.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 bg-white rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">No bulk batches yet. Create one above!</div>`;
+        return;
+      }
+      container.innerHTML = state.batches.map((b, idx) => {
+        const rem = getBatchRemainingGrams(b);
+        const pct = b.cookedWeight > 0 ? Math.min(100, (rem / b.cookedWeight) * 100) : 0;
+        const barColor = pct < 20 ? 'bg-amber-500' : 'bg-emerald-500';
+        const kcalG = b.kcal / b.cookedWeight;
+        const pG = b.p / b.cookedWeight;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-800">${b.name}</h4>
+                <p class="text-[11px] font-mono text-slate-500">${b.id} • Cooked ${b.date}</p>
+              </div>
+              <button type="button" onclick="deleteBatch(${idx})" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold mb-1">
+                <span class="text-slate-600">Remaining</span>
+                <span class="text-slate-800">${fmt(rem, 0)}g / ${fmt(b.cookedWeight, 0)}g</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div class="${barColor} h-2 rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500 flex justify-between pt-0.5">
+              <span>Density: <b>${kcalG.toFixed(2)}</b> kcal/g • <b>${pG.toFixed(2)}</b>g P/g</span>
+              <span>Total: ${Math.round(b.kcal)} kcal</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderIngredientsList() {
+      const q = (document.getElementById('ing-search').value || '').toLowerCase().trim();
+      const container = document.getElementById('ingredients-list');
+      const filtered = state.ingredients
+        .map((i, idx) => ({ ...i, _idx: idx }))
+        .filter(i => i.name.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 bg-white rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">No matching ingredients.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(i => `
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200/70 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-slate-800 truncate">${i.name}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">
+              per 100${i.unit}: <b>${i.kcal}</b> kcal • P ${i.p}g • F ${i.f}g • C ${i.c}g
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="editIngredient(${i._idx})" class="text-emerald-600 hover:bg-emerald-50 p-1.5 rounded-lg text-xs font-bold">Edit</button>
+            <button type="button" onclick="deleteIngredient(${i._idx})" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSummary() {
+      const dateStr = document.getElementById('summary-date').value || TODAY;
+      const target = getTargetsFor(dateStr);
+      document.getElementById('target-kcal').value = target.kcal;
+      document.getElementById('target-p').value = target.p;
+
+      let totKcal = 0, totP = 0, totF = 0, totC = 0;
+      state.dailyLog.filter(e => e.date === dateStr).forEach(e => {
+        const m = computeEntryMacros(e.item, e.amount);
+        totKcal += m.kcal; totP += m.p; totF += m.f; totC += m.c;
+      });
+
+      const kPct = target.kcal > 0 ? Math.min(100, (totKcal / target.kcal) * 100) : 0;
+      const pPct = target.p > 0 ? Math.min(100, (totP / target.p) * 100) : 0;
+
+      document.getElementById('sum-kcal-label').textContent = `${Math.round(totKcal)} / ${target.kcal} kcal`;
+      document.getElementById('sum-kcal-bar').style.width = `${kPct}%`;
+      document.getElementById('sum-kcal-rem').textContent = `${Math.round(target.kcal - totKcal)} kcal remaining`;
+
+      document.getElementById('sum-p-label').textContent = `${fmt(totP)} / ${target.p} g`;
+      document.getElementById('sum-p-bar').style.width = `${pPct}%`;
+      document.getElementById('sum-p-rem').textContent = `${fmt(target.p - totP)}g remaining`;
+
+      document.getElementById('sum-f-val').textContent = `${fmt(totF)}g`;
+      document.getElementById('sum-c-val').textContent = `${fmt(totC)}g`;
+
+      document.getElementById('apps-script-url').value = state.scriptUrl || '';
+    }
+
+    // =========================================================================
+    // 5. EVENT HANDLERS
+    // =========================================================================
+    // Tab 1: Log Meal
+    document.getElementById('log-item').addEventListener('change', renderLivePreview);
+    document.getElementById('log-amount').addEventListener('input', renderLivePreview);
+    document.getElementById('log-date').addEventListener('change', renderDailyLogList);
+
+    document.getElementById('log-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entry = {
+        date: document.getElementById('log-date').value,
+        meal: document.getElementById('log-meal').value,
+        item: document.getElementById('log-item').value,
+        amount: Number(document.getElementById('log-amount').value)
+      };
+      state.dailyLog.push(entry);
+      saveState();
+      document.getElementById('log-amount').value = '';
+      renderAll();
+      showToast('Added to Daily Log!');
+      syncToSheet('Daily_Log', [entry.date, entry.meal, entry.item, entry.amount]);
+    });
+
+    window.deleteLogEntry = function(idx) {
+      state.dailyLog.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Entry deleted');
+    };
+
+    // Tab 2: New Batch
+    document.getElementById('batch-date').addEventListener('change', renderBatchIdPreview);
+    document.getElementById('mode-manual-btn').addEventListener('click', () => {
+      document.getElementById('batch-builder-panel').classList.add('hidden');
+      document.getElementById('mode-manual-btn').classList.add('bg-white', 'text-emerald-700', 'shadow-sm');
+      document.getElementById('mode-builder-btn').classList.remove('bg-white', 'text-emerald-700', 'shadow-sm');
+    });
+    document.getElementById('mode-builder-btn').addEventListener('click', () => {
+      document.getElementById('batch-builder-panel').classList.remove('hidden');
+      document.getElementById('mode-builder-btn').classList.add('bg-white', 'text-emerald-700', 'shadow-sm');
+      document.getElementById('mode-manual-btn').classList.remove('bg-white', 'text-emerald-700', 'shadow-sm');
+      renderBuilderItems();
+    });
+
+    document.getElementById('builder-add-btn').addEventListener('click', () => {
+      const name = document.getElementById('builder-ing-select').value;
+      const weight = Number(document.getElementById('builder-ing-weight').value);
+      if (!name || !weight || weight <= 0) return;
+      builderItems.push({ name, weight });
+      document.getElementById('builder-ing-weight').value = '';
+      renderBuilderItems();
+    });
+
+    window.removeBuilderItem = function(idx) {
+      builderItems.splice(idx, 1);
+      renderBuilderItems();
+    };
+
+    document.getElementById('batch-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('batch-date').value;
+      const batch = {
+        id: generateBatchId(date),
+        name: document.getElementById('batch-name').value.trim(),
+        date: date,
+        cookedWeight: Number(document.getElementById('batch-cooked-weight').value),
+        kcal: Number(document.getElementById('batch-kcal').value),
+        p: Number(document.getElementById('batch-p').value),
+        f: Number(document.getElementById('batch-f').value),
+        c: Number(document.getElementById('batch-c').value)
+      };
+      state.batches.unshift(batch);
+      builderItems = [];
+      saveState();
+      e.target.reset();
+      document.getElementById('batch-date').value = date;
+      renderBuilderItems();
+      renderAll();
+      showToast(`Saved ${batch.id}!`);
+      syncToSheet('Batches', [batch.id, batch.name, batch.date, batch.cookedWeight, batch.kcal, batch.p, batch.f, batch.c]);
+    });
+
+    window.deleteBatch = function(idx) {
+      state.batches.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Batch removed');
+    };
+
+    // Tab 3: Ingredients
+    document.getElementById('ing-search').addEventListener('input', renderIngredientsList);
+    document.getElementById('ingredient-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById('ing-edit-index').value);
+      const ing = {
+        name: document.getElementById('ing-name').value.trim(),
+        unit: document.getElementById('ing-unit').value,
+        kcal: Number(document.getElementById('ing-kcal').value),
+        p: Number(document.getElementById('ing-p').value),
+        f: Number(document.getElementById('ing-f').value),
+        c: Number(document.getElementById('ing-c').value)
+      };
+      if (editIdx >= 0) {
+        state.ingredients[editIdx] = ing;
+        showToast('Ingredient updated!');
+      } else {
+        state.ingredients.push(ing);
+        showToast('Ingredient saved!');
+        syncToSheet('Ingredients', [ing.name, ing.unit, ing.kcal, ing.p, ing.f, ing.c]);
+      }
+      saveState();
+      resetIngForm();
+      renderAll();
+    });
+
+    window.editIngredient = function(idx) {
+      const i = state.ingredients[idx];
+      document.getElementById('ing-edit-index').value = idx;
+      document.getElementById('ing-name').value = i.name;
+      document.getElementById('ing-unit').value = i.unit;
+      document.getElementById('ing-kcal').value = i.kcal;
+      document.getElementById('ing-p').value = i.p;
+      document.getElementById('ing-f').value = i.f;
+      document.getElementById('ing-c').value = i.c;
+      document.getElementById('ing-form-title').textContent = 'Edit Ingredient';
+      document.getElementById('ing-submit-btn').textContent = 'Update Ingredient';
+      document.getElementById('ing-cancel-edit').classList.remove('hidden');
+    };
+
+    function resetIngForm() {
+      document.getElementById('ingredient-form').reset();
+      document.getElementById('ing-edit-index').value = '-1';
+      document.getElementById('ing-form-title').textContent = 'Add Staple Ingredient';
+      document.getElementById('ing-submit-btn').textContent = 'Save Ingredient';
+      document.getElementById('ing-cancel-edit').classList.add('hidden');
+    }
+    document.getElementById('ing-cancel-edit').addEventListener('click', resetIngForm);
+
+    window.deleteIngredient = function(idx) {
+      state.ingredients.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Ingredient deleted');
+    };
+
+    // Tab 4: Summary & Sync
+    document.getElementById('summary-date').addEventListener('change', renderSummary);
+    document.getElementById('save-targets-btn').addEventListener('click', () => {
+      const d = document.getElementById('summary-date').value || TODAY;
+      state.targets[d] = {
+        kcal: Number(document.getElementById('target-kcal').value) || 2400,
+        p: Number(document.getElementById('target-p').value) || 180
+      };
+      saveState();
+      renderAll();
+      showToast('Targets updated!');
+    });
+
+    // TSV Exports
+    document.getElementById('export-log-tsv').addEventListener('click', () => {
+      const tsv = state.dailyLog.map(e => `${e.date}\t${e.meal}\t${e.item}\t${e.amount}`).join('\n');
+      copyText(tsv || '', state.dailyLog.length ? 'Copied Daily_Log TSV!' : 'No log rows to copy');
+    });
+    document.getElementById('export-batches-tsv').addEventListener('click', () => {
+      const tsv = state.batches.map(b => `${b.id}\t${b.name}\t${b.date}\t${b.cookedWeight}\t${b.kcal}\t${b.p}\t${b.f}\t${b.c}`).join('\n');
+      copyText(tsv || '', state.batches.length ? 'Copied Batches TSV!' : 'No batch rows to copy');
+    });
+    document.getElementById('export-ing-tsv').addEventListener('click', () => {
+      const tsv = state.ingredients.map(i => `${i.name}\t${i.unit}\t${i.kcal}\t${i.p}\t${i.f}\t${i.c}`).join('\n');
+      copyText(tsv || '', state.ingredients.length ? 'Copied Ingredients TSV!' : 'No ingredients to copy');
+    });
+
+    // Apps Script URL
+    document.getElementById('save-script-url').addEventListener('click', () => {
+      state.scriptUrl = document.getElementById('apps-script-url').value.trim();
+      saveState();
+      updateSyncBadge();
+      showToast(state.scriptUrl ? 'Apps Script URL saved!' : 'URL cleared');
+    });
+    document.getElementById('clear-script-url').addEventListener('click', () => {
+      state.scriptUrl = '';
+      document.getElementById('apps-script-url').value = '';
+      saveState();
+      updateSyncBadge();
+      showToast('Sheet sync disabled');
+    });
+    document.getElementById('copy-script-code').addEventListener('click', () => {
+      copyText(document.getElementById('apps-script-code').textContent, 'Apps Script code copied!');
+    });
+
+    // Backup & Restore JSON
+    document.getElementById('backup-json-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `macro_tracker_backup_${TODAY}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded!');
+    });
+
+    document.getElementById('restore-json-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.ingredients && parsed.batches && parsed.dailyLog) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Backup restored!');
+          } else {
+            showToast('Invalid backup file');
+          }
+        } catch (err) {
+          showToast('Error reading JSON file');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Initial Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('log-date').value = TODAY;
+      document.getElementById('batch-date').value = TODAY;
+      document.getElementById('summary-date').value = TODAY;
+      renderAll();
+    });
+  </script>
+</body>
+</html>
